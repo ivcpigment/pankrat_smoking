@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Калькулятор Панкрата: цена курения</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* все стили без изменений, как в последней версии */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: linear-gradient(145deg, #e3f2fd 0%, #bbdefb 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .calculator-container {
+            max-width: 800px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 48px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            padding: 30px 25px;
+            border: 2px solid #64b5f6;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .header .avatar { font-size: 3.5rem; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); }
+        .header .title { font-size: 1.8rem; font-weight: 800; color: #0d47a1; }
+        .header .sub { font-size: 0.9rem; color: #1565c0; }
+
+        .intro-layout {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            background: #f5f9ff;
+            border-radius: 28px;
+            padding: 20px;
+            border: 2px solid #90caf9;
+            margin-bottom: 25px;
+        }
+        .intro-layout img {
+            flex: 0 0 200px;
+            width: 200px;
+            height: 200px;
+            border-radius: 16px;
+            object-fit: cover;
+            border: 2px solid #90caf9;
+        }
+        .intro-text {
+            flex: 1;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #1a237e;
+        }
+        .intro-text i { color: #ffb74d; margin-right: 6px; }
+        .intro-text strong { color: #0d47a1; }
+        @media (max-width: 600px) {
+            .intro-layout { flex-direction: column; align-items: center; }
+            .intro-layout img { width: 100%; max-width: 300px; height: auto; aspect-ratio: 1/1; }
+        }
+
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .input-field {
+            flex: 1 1 180px;
+            background: #f5f9ff;
+            padding: 12px 16px;
+            border-radius: 20px;
+            border: 2px solid #90caf9;
+        }
+        .input-field label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #0d47a1;
+            margin-bottom: 4px;
+        }
+        .input-field input {
+            width: 100%;
+            padding: 8px 0;
+            border: none;
+            background: transparent;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1a237e;
+            outline: none;
+        }
+        .input-field input::placeholder { color: #90caf9; font-weight: 400; }
+        .input-field input:focus { border-bottom: 2px solid #1e88e5; }
+
+        .btn-primary {
+            background: #ffb74d;
+            border: none;
+            color: #4e342e;
+            font-weight: 800;
+            font-size: 1.2rem;
+            padding: 14px 30px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 6px 0 #f57c00;
+            border: 2px solid #f9a825;
+            width: 100%;
+            text-align: center;
+            letter-spacing: 0.5px;
+            margin-top: 10px;
+        }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #f57c00; background: #ffcc80; }
+        .btn-primary:active { transform: translateY(4px); box-shadow: 0 2px 0 #f57c00; }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+            animation: fadeIn 0.6s ease;
+        }
+        .results.active { display: block; }
+        @keyframes fadeIn { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        .result-card {
+            background: #f5f9ff;
+            border-radius: 24px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            border-left: 6px solid #1e88e5;
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+        }
+        .result-card .icon { font-size: 2.2rem; color: #1e88e5; flex-shrink: 0; width: 50px; text-align: center; margin-top: 4px; }
+        .result-card .content { flex: 1; }
+        .result-card .content h4 { font-size: 1.05rem; color: #0d47a1; margin-bottom: 4px; }
+        .result-card .content p { font-size: 0.95rem; color: #1a237e; line-height: 1.5; margin-bottom: 4px; }
+        .result-card .content .highlight { font-weight: 700; color: #e53935; }
+        .result-card .content .highlight.green { color: #43a047; }
+        .result-card .content .highlight.orange { color: #f57c00; }
+
+        .progress-bar { background: #e3f2fd; border-radius: 40px; height: 10px; margin-top: 8px; overflow: hidden; }
+        .progress-bar .fill { height: 100%; border-radius: 40px; width: 0%; transition: width 1.5s ease; }
+        .progress-bar .fill.danger { background: #e53935; }
+        .progress-bar .fill.warning { background: #ffb74d; }
+        .progress-bar .fill.success { background: #43a047; }
+        .progress-bar .fill.primary { background: #1e88e5; }
+
+        .risk-indicator { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+        .risk-badge { padding: 4px 14px; border-radius: 40px; font-weight: 700; font-size: 0.9rem; background: #e3f2fd; color: #0d47a1; }
+        .risk-badge.low { background: #c8e6c9; color: #1b5e20; }
+        .risk-badge.medium { background: #ffe0b2; color: #bf360c; }
+        .risk-badge.high { background: #ffcdd2; color: #b71c1c; }
+        .risk-badge.critical { background: #d32f2f; color: white; }
+
+        .final-result-wrapper {
+            border-radius: 24px;
+            padding: 0;
+            margin-top: 20px;
+            overflow: hidden;
+            border: 4px solid #90caf9;
+            transition: border-color 0.5s, box-shadow 0.5s;
+        }
+        .final-result-wrapper img { display: block; width: 100%; height: auto; }
+        .final-result-overlay {
+            padding: 18px 20px 20px;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(4px);
+            text-align: center;
+            border-top: 2px solid #90caf9;
+            transition: background 0.5s;
+        }
+        .final-result-overlay .final-icon { font-size: 3rem; display: block; margin-bottom: 6px; }
+        .final-result-overlay .final-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; }
+        .final-result-overlay .final-sub { font-size: 1rem; color: #1a237e; }
+
+        .final-low .final-result-wrapper { border-color: #43a047; box-shadow: 0 0 20px rgba(67,160,71,0.3); }
+        .final-low .final-result-overlay { background: rgba(232,245,233,0.9); }
+        .final-low .final-title { color: #1b5e20; }
+
+        .final-medium .final-result-wrapper { border-color: #f57c00; box-shadow: 0 0 20px rgba(245,124,0,0.3); }
+        .final-medium .final-result-overlay { background: rgba(255,243,224,0.9); }
+        .final-medium .final-title { color: #bf360c; }
+
+        .final-high .final-result-wrapper { border-color: #e53935; box-shadow: 0 0 20px rgba(229,57,53,0.3); }
+        .final-high .final-result-overlay { background: rgba(255,235,238,0.9); }
+        .final-high .final-title { color: #b71c1c; }
+
+        .final-critical .final-result-wrapper { border-color: #d32f2f; box-shadow: 0 0 30px rgba(211,47,47,0.5); }
+        .final-critical .final-result-overlay { background: rgba(211,47,47,0.15); }
+        .final-critical .final-title { color: #b71c1c; }
+
+        .btn-reset {
+            background: #90caf9;
+            border: none;
+            color: #0d47a1;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 12px 28px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 6px 0 #64b5f6;
+            border: 2px solid #64b5f6;
+            width: 100%;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .btn-reset:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #64b5f6; background: #bbdefb; }
+        .btn-reset:active { transform: translateY(4px); box-shadow: 0 2px 0 #64b5f6; }
+
+        .warning-box {
+            background: #fff3e0;
+            border: 2px solid #ffb74d;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-top: 12px;
+            font-size: 0.95rem;
+            color: #bf360c;
+        }
+        .warning-box i { color: #e53935; margin-right: 8px; }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #90caf9;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .calculator-container { padding: 18px; }
+            .header .avatar { font-size: 2.8rem; }
+            .header .title { font-size: 1.4rem; }
+            .result-card { flex-wrap: wrap; }
+            .result-card .icon { width: 40px; font-size: 1.8rem; }
+            .final-result-overlay .final-title { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="calculator-container" id="app">
+    <div class="header">
+        <span class="avatar">🐺</span>
+        <div>
+            <div class="title">Калькулятор Панкрата</div>
+            <div class="sub">Химик-ЗОЖник считает цену курения</div>
+        </div>
+    </div>
+
+    <div class="intro-layout">
+        <img src="kurenie1.png" alt="Панкрат и калькулятор" />
+        <div class="intro-text">
+            <i class="fas fa-flask"></i>
+            <strong>Привет! Я — Панкрат, химик-ЗОЖник.</strong><br />
+            Давай посчитаем, сколько твоего здоровья и денег сгорает в дыму. Введи свои данные, и я проведу лабораторный анализ твоей привычки. <strong>Спойлер: цифры тебя не обрадуют.</strong>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <div class="input-field">
+            <label><i class="fas fa-calendar-alt"></i> Стаж курения (лет)</label>
+            <input type="number" id="years" placeholder="например, 10" min="0" step="1" value="5" />
+        </div>
+        <div class="input-field">
+            <label><i class="fas fa-smoking"></i> Сигарет в день</label>
+            <input type="number" id="perDay" placeholder="например, 15" min="0" step="1" value="15" />
+        </div>
+        <div class="input-field">
+            <label><i class="fas fa-ruble-sign"></i> Цена пачки (руб.)</label>
+            <input type="number" id="price" placeholder="например, 180" min="0" step="10" value="180" />
+        </div>
+    </div>
+
+    <button class="btn-primary" id="calculateBtn"><i class="fas fa-microscope"></i> Провести анализ!</button>
+
+    <div class="results" id="results">
+        <!-- ДЕНЬГИ -->
+        <div class="result-card" style="border-left-color: #e53935;">
+            <div class="icon">💸</div>
+            <div class="content">
+                <h4>Деньги на ветер</h4>
+                <p>Вы потратили на сигареты <span class="highlight" id="totalMoney">0</span> ₽</p>
+                <p id="moneyEquivalent" style="font-size:0.9rem; color:#1565c0;">Это эквивалент стоимости <strong>0</strong></p>
+                <div class="progress-bar"><div class="fill danger" id="moneyBar" style="width:0%;"></div></div>
+                <div class="warning-box" id="moneyWarning">
+                    <i class="fas fa-exclamation-triangle"></i> За эти деньги вы могли бы <span id="moneyAlternative">прикупить небольшой домик</span>.
+                </div>
+            </div>
+        </div>
+
+        <!-- ВРЕМЯ -->
+        <div class="result-card" style="border-left-color: #f57c00;">
+            <div class="icon">⏳</div>
+            <div class="content">
+                <h4>Украденное время</h4>
+                <p id="timeText">На перекуры ушло <span class="highlight" id="totalTime">0</span> часов</p>
+                <p id="timeEquivalent" style="font-size:0.9rem; color:#1565c0;">Это <strong>0</strong> дней непрерывного курения</p>
+                <div class="progress-bar"><div class="fill warning" id="timeBar" style="width:0%;"></div></div>
+                <div class="warning-box" id="timeWarning">
+                    <i class="fas fa-exclamation-triangle"></i> За это время вы могли бы <span id="timeAlternative">прочитать 100 книг</span>.
+                </div>
+            </div>
+        </div>
+
+        <!-- ХИМИЯ -->
+        <div class="result-card" style="border-left-color: #6a1b9a;">
+            <div class="icon">🧪</div>
+            <div class="content">
+                <h4>Химический ущерб</h4>
+                <p id="nicotineText">Никотина: <span class="highlight" id="totalNicotine">0</span> граммов</p>
+                <p id="tarText">Смолы: <span class="highlight" id="totalTar">0</span> граммов</p>
+                <p id="tarVisual" style="font-size:0.9rem; color:#1565c0;">Это примерно <strong>0</strong></p>
+                <div class="progress-bar"><div class="fill danger" id="tarBar" style="width:0%;"></div></div>
+                <div class="warning-box" style="background:#f3e5f5; border-color:#6a1b9a; color:#4a148c;">
+                    <i class="fas fa-skull"></i> <span id="cancerRiskMessage">Ваши лёгкие забиты смолой! Это увеличивает риск рака лёгких.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ИНДЕКС КУРИЛЬЩИКА -->
+        <div class="result-card" style="border-left-color: #d32f2f;">
+            <div class="icon">📊</div>
+            <div class="content">
+                <h4>Индекс курильщика</h4>
+                <p>Ваш индекс: <span class="highlight" id="packYears">0</span></p>
+                <div class="risk-indicator">
+                    <span>Уровень риска:</span>
+                    <span class="risk-badge" id="riskBadge">Низкий</span>
+                </div>
+                <div class="progress-bar"><div class="fill" id="riskBar" style="width:0%;"></div></div>
+                <div id="healthRisks" style="margin-top:8px; font-size:0.9rem; color:#1a237e;">
+                    <p><strong>Что это значит для вашего здоровья:</strong></p>
+                    <ul style="padding-left:20px; line-height:1.6;">
+                        <li id="riskCopd">📉 Риск хронической обструктивной болезни лёгких (ХОБЛ): <strong>низкий</strong></li>
+                        <li id="riskHeart">❤️ Риск инфаркта и инсульта: <strong>не повышен</strong></li>
+                        <li id="riskCancer">💨 Риск рака лёгких: <strong>не повышен</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- МОТИВАЦИЯ -->
+        <div class="result-card" style="border-left-color: #43a047;">
+            <div class="icon">💪</div>
+            <div class="content">
+                <h4>А что, если бросить?</h4>
+                <p>За год вы сможете сэкономить <strong class="highlight green" id="savedYearly">0</strong> ₽</p>
+                <p id="motivationEquivalent" style="font-size:0.9rem; color:#1565c0;">На эти деньги можно <strong>0</strong></p>
+                <div class="progress-bar"><div class="fill success" id="motivationBar" style="width:0%;"></div></div>
+                <div style="margin-top:8px; background:#e8f5e9; padding:10px 14px; border-radius:12px; border-left:4px solid #43a047;">
+                    <p style="font-size:0.95rem; color:#1b5e20;">
+                        <i class="fas fa-heart" style="color:#e53935;"></i>
+                        <strong>Через 1 год без курения:</strong> риск инфаркта снижается на 50%! А через 10 лет риск рака лёгких становится почти таким же, как у некурящих.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ФИНАЛЬНАЯ КАРТИНКА -->
+        <div class="final-result-wrapper" id="finalWrapper">
+            <img src="kurenie2.png" alt="Панкрат подводит итог" />
+            <div class="final-result-overlay" id="finalOverlay">
+                <span class="final-icon" id="finalIcon">😊</span>
+                <div class="final-title" id="finalTitle">Всё не так страшно</div>
+                <div class="final-sub" id="finalSub">Но лучше бросить, чтобы не ухудшать результат.</div>
+            </div>
+        </div>
+
+        <button class="btn-reset" id="resetBtn"><i class="fas fa-undo-alt"></i> Попробовать снова</button>
+    </div>
+
+    <div class="footer">
+        <i class="fas fa-flask"></i> Расчёты приблизительные, но достаточные, чтобы задуматься. Панкрат желает вам здоровья!
+    </div>
+</div>
+
+<script>
+    // ===== ФУНКЦИЯ ДЛЯ СКЛОНЕНИЯ СУЩЕСТВИТЕЛЬНЫХ =====
+    function pluralize(number, one, few, many) {
+        const n = Math.abs(number);
+        if (n % 10 === 1 && n % 100 !== 11) return one;
+        if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return few;
+        return many;
+    }
+
+    // ===== ФУНКЦИЯ ДЛЯ ВЫБОРА ФОРМЫ "ГРАММ" =====
+    function gramForm(number) {
+        // Если число дробное (содержит точку) — всегда "грамма"
+        if (number % 1 !== 0) return 'грамма';
+        // Иначе склоняем как целое
+        return pluralize(number, 'грамм', 'грамма', 'граммов');
+    }
+
+    // ===== КОНСТАНТЫ =====
+    const NICOTINE_PER_CIG = 1.2;
+    const TAR_PER_CIG = 12;
+    const TIME_PER_CIG = 5;
+
+    // ===== DOM =====
+    const yearsInput = document.getElementById('years');
+    const perDayInput = document.getElementById('perDay');
+    const priceInput = document.getElementById('price');
+    const calculateBtn = document.getElementById('calculateBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultsDiv = document.getElementById('results');
+
+    const totalMoney = document.getElementById('totalMoney');
+    const moneyEquivalent = document.getElementById('moneyEquivalent');
+    const moneyBar = document.getElementById('moneyBar');
+    const moneyAlternative = document.getElementById('moneyAlternative');
+
+    const totalTime = document.getElementById('totalTime');
+    const timeEquivalent = document.getElementById('timeEquivalent');
+    const timeBar = document.getElementById('timeBar');
+    const timeAlternative = document.getElementById('timeAlternative');
+    const timeText = document.getElementById('timeText');
+
+    const totalNicotine = document.getElementById('totalNicotine');
+    const totalTar = document.getElementById('totalTar');
+    const nicotineText = document.getElementById('nicotineText');
+    const tarText = document.getElementById('tarText');
+    const tarVisual = document.getElementById('tarVisual');
+    const tarBar = document.getElementById('tarBar');
+    const cancerRiskMessage = document.getElementById('cancerRiskMessage');
+
+    const packYears = document.getElementById('packYears');
+    const riskBadge = document.getElementById('riskBadge');
+    const riskBar = document.getElementById('riskBar');
+    const riskCopd = document.getElementById('riskCopd');
+    const riskHeart = document.getElementById('riskHeart');
+    const riskCancer = document.getElementById('riskCancer');
+
+    const savedYearly = document.getElementById('savedYearly');
+    const motivationEquivalent = document.getElementById('motivationEquivalent');
+    const motivationBar = document.getElementById('motivationBar');
+
+    const finalIcon = document.getElementById('finalIcon');
+    const finalTitle = document.getElementById('finalTitle');
+    const finalSub = document.getElementById('finalSub');
+
+    // ===== РАСЧЁТ =====
+    function calculate() {
+        const years = parseFloat(yearsInput.value) || 0;
+        const perDay = parseFloat(perDayInput.value) || 0;
+        const price = parseFloat(priceInput.value) || 0;
+
+        if (years <= 0 || perDay <= 0 || price <= 0) {
+            alert('Пожалуйста, введите положительные значения во все поля.');
+            return;
+        }
+
+        const totalCigs = years * 365 * perDay;
+        const totalPacks = totalCigs / 20;
+        const totalMoneySpent = totalPacks * price;
+
+        const totalMinutes = totalCigs * TIME_PER_CIG;
+        const totalHours = totalMinutes / 60;
+        const totalDays = totalHours / 24;
+        const totalYears = totalDays / 365;
+
+        const totalNicotineMg = totalCigs * NICOTINE_PER_CIG;
+        const totalNicotineG = totalNicotineMg / 1000;
+        const totalTarMg = totalCigs * TAR_PER_CIG;
+        const totalTarG = totalTarMg / 1000;
+
+        const packYearsIndex = (perDay * years) / 20;
+
+        // ===== 1. ДЕНЬГИ =====
+        totalMoney.textContent = totalMoneySpent.toLocaleString('ru-RU');
+
+        let moneyEquiv = '', moneyAlt = '';
+        if (totalMoneySpent > 5000000) {
+            moneyEquiv = 'жилья в регионе 🏠';
+            moneyAlt = 'прикупить небольшой домик и не страдать от вечных ремонтов соседей';
+        } else if (totalMoneySpent > 2000000) {
+            moneyEquiv = 'нового автомобиля 🚗';
+            moneyAlt = 'обзавестись железным конём и забыть про общественный транспорт';
+        } else if (totalMoneySpent > 1000000) {
+            moneyEquiv = 'хорошего подержанного автомобиля 🚙';
+            moneyAlt = 'стать владельцем «ласточки» и научиться дружить с автосервисом';
+        } else if (totalMoneySpent > 500000) {
+            moneyEquiv = 'крупного ремонта в квартире 🛠️';
+            moneyAlt = 'устроить квартирный апгрейд и перестать бояться гостей';
+        } else if (totalMoneySpent > 200000) {
+            moneyEquiv = 'отличного отпуска для всей семьи ✈️';
+            moneyAlt = 'съездить в тёплые края и наконец-то увидеть море не на картинке';
+        } else if (totalMoneySpent > 100000) {
+            moneyEquiv = 'нового мощного ноутбука или телевизора 💻';
+            moneyAlt = 'обзавестись техникой мечты и забыть, что такое «опять завис компьютер»';
+        } else if (totalMoneySpent > 50000) {
+            moneyEquiv = 'стиральной машины и холодильника 🔧';
+            moneyAlt = 'превратить кухню в филиал магазина «всё для дома»';
+        } else if (totalMoneySpent > 20000) {
+            moneyEquiv = 'небольшого чемодана новой одежды 👔';
+            moneyAlt = 'обновить гардероб и выглядеть как модель с обложки';
+        } else {
+            const kg = Math.round(totalMoneySpent / 500);
+            moneyEquiv = `${kg} килограммов свежих фруктов 🍎`;
+            moneyAlt = `устроить фруктовый рай для всей семьи далеко не на один день`;
+        }
+        moneyEquivalent.innerHTML = `Это эквивалент стоимости <strong>${moneyEquiv}</strong>`;
+        moneyAlternative.textContent = moneyAlt;
+
+        const moneyPercent = Math.min((totalMoneySpent / 5000000) * 100, 100);
+        moneyBar.style.width = moneyPercent + '%';
+
+        // ===== 2. ВРЕМЯ (с правильным склонением) =====
+        const hoursRounded = Math.round(totalHours);
+        const daysRounded = Math.round(totalDays);
+        const hoursWord = pluralize(hoursRounded, 'час', 'часа', 'часов');
+        totalTime.textContent = hoursRounded.toLocaleString('ru-RU') + ' ' + hoursWord;
+        // обновляем текст с правильным словом
+        timeText.innerHTML = `На перекуры ушло <span class="highlight">${hoursRounded.toLocaleString('ru-RU')}</span> ${hoursWord}`;
+
+        timeEquivalent.innerHTML = `Это <strong>${daysRounded.toLocaleString('ru-RU')}</strong> ${pluralize(daysRounded, 'день', 'дня', 'дней')} непрерывного курения`;
+
+        let timeAlt = '';
+        const totalMonths = totalDays / 30;
+        const yearsCount = Math.floor(totalYears);
+        const monthsCount = Math.round((totalYears - yearsCount) * 12);
+
+        if (totalYears > 1) {
+            timeAlt = `прожить примерно ${yearsCount} ${pluralize(yearsCount, 'год', 'года', 'лет')} полноценной жизни, занимаясь спортом или хобби (а не стоя в дыму)`;
+        } else if (totalMonths > 1) {
+            timeAlt = `изучить новый язык или освоить дополнительную профессию за ${monthsCount} ${pluralize(monthsCount, 'месяц', 'месяца', 'месяцев')} (это реально, если не отвлекаться на перекуры!)`;
+        } else if (totalDays > 30) {
+            const books = Math.round(totalDays / 3);
+            timeAlt = `прочитать примерно ${books} ${pluralize(books, 'книгу', 'книги', 'книг')} (если тратить по 3 дня на книгу) — и всё это время не дымить`;
+        } else if (totalDays > 7) {
+            const films = Math.round(totalDays / 0.2);
+            timeAlt = `посмотреть ${films} ${pluralize(films, 'фильм', 'фильма', 'фильмов')} (средняя длительность 2 часа) — намного интереснее, чем стоять с сигаретой`;
+        } else {
+            timeAlt = `провести время с семьёй и близкими, а не в дыму (они же скучают!)`;
+        }
+        timeAlternative.textContent = timeAlt;
+
+        const timePercent = Math.min((totalYears / 5) * 100, 100);
+        timeBar.style.width = timePercent + '%';
+
+        // ===== 3. ХИМИЯ (с правильными окончаниями для дробных) =====
+        const nicotineG = totalNicotineG.toFixed(1);
+        const tarG = totalTarG.toFixed(1);
+
+        // Определяем форму слова для никотина и смолы
+        const nicotineForm = gramForm(parseFloat(nicotineG));
+        const tarForm = gramForm(parseFloat(tarG));
+
+        totalNicotine.textContent = nicotineG;
+        totalTar.textContent = tarG;
+        nicotineText.innerHTML = `Никотина: <span class="highlight">${nicotineG}</span> ${nicotineForm}`;
+        tarText.innerHTML = `Смолы: <span class="highlight">${tarG}</span> ${tarForm}`;
+
+        // Визуализация смолы
+        let tarVisualText = '';
+        const tarInt = Math.round(totalTarG);
+        if (totalTarG > 1000) {
+            tarVisualText = `более 1 литра дёгтя! 🛢️ (это как полная канистра — только внутри вас)`;
+        } else if (totalTarG > 100) {
+            const glasses = Math.round(totalTarG / 100);
+            tarVisualText = `${glasses} ${pluralize(glasses, 'стакан', 'стакана', 'стаканов')} сажи (по 100 г) 🥤 — и это всё в ваших лёгких`;
+        } else if (totalTarG > 10) {
+            const spoons = Math.round(totalTarG / 10);
+            tarVisualText = `${spoons} ${pluralize(spoons, 'столовая ложка', 'столовые ложки', 'столовых ложек')} дёгтя 🥄 (кофе с такой ложкой не попьёшь)`;
+        } else {
+            tarVisualText = `масса нескольких монет 🪙 (но монеты хотя бы не забивают лёгкие)`;
+        }
+        tarVisual.innerHTML = `Это примерно <strong>${tarVisualText}</strong>`;
+
+        // Риск рака
+        let cancerMsg = '';
+        if (packYearsIndex < 5) {
+            cancerMsg = 'Риск рака лёгких не превышает норму, но лёгкие всё равно забиты смолой — это не повод расслабляться.';
+        } else if (packYearsIndex < 15) {
+            cancerMsg = 'Риск рака лёгких повышен в 2–3 раза! Организм просит пощады, а вы всё дымите.';
+        } else if (packYearsIndex < 25) {
+            cancerMsg = 'Риск рака лёгких повышен в 4–6 раз! Ваши лёгкие кричат «SOS» шёпотом, скоро перейдут на крик.';
+        } else {
+            cancerMsg = 'Риск рака лёгких повышен в 8 и более раз! Это уже не шёпот, а крик. Бросайте немедленно!';
+        }
+        cancerRiskMessage.textContent = 'Ваши лёгкие забиты смолой! ' + cancerMsg;
+
+        const tarPercent = Math.min((totalTarG / 500) * 100, 100);
+        tarBar.style.width = tarPercent + '%';
+
+        // ===== 4. ИНДЕКС КУРИЛЬЩИКА =====
+        packYears.textContent = packYearsIndex.toFixed(1);
+
+        let riskLevel = '', riskClass = '', riskColor = '';
+        let copdText = '', heartText = '', cancerText = '';
+        let finalIconText = '', finalTitleText = '', finalSubText = '';
+
+        if (packYearsIndex < 5) {
+            riskLevel = 'Низкий'; riskClass = 'low'; riskColor = 'success';
+            copdText = 'низкий (до 10%) — пока можно выдохнуть, но не расслабляться';
+            heartText = 'не повышен — сердце пока терпит';
+            cancerText = 'не повышен — но это не повод курить дальше';
+            finalIconText = '😊'; finalTitleText = 'Всё не так страшно'; finalSubText = 'Но лучше бросить, чтобы не ухудшать результат.';
+        } else if (packYearsIndex < 15) {
+            riskLevel = 'Средний'; riskClass = 'medium'; riskColor = 'warning';
+            copdText = 'умеренный (20–30%) — лёгкие начинают нервничать';
+            heartText = 'повышен на 30% — сердце обижается';
+            cancerText = 'повышен в 2–3 раза — онкологи настороже';
+            finalIconText = '😐'; finalTitleText = 'Пора задуматься'; finalSubText = 'Ваш организм подаёт сигналы, не игнорируйте их.';
+        } else if (packYearsIndex < 25) {
+            riskLevel = 'Высокий'; riskClass = 'high'; riskColor = 'danger';
+            copdText = 'высокий (40–50%) — лёгкие уже не шутят';
+            heartText = 'повышен на 60% — сердце в панике';
+            cancerText = 'повышен в 4–6 раз — это серьёзно';
+            finalIconText = '😰'; finalTitleText = 'Серьёзный риск!'; finalSubText = 'Время действовать, пока не поздно. Бросайте курить!';
+        } else {
+            riskLevel = 'Критический'; riskClass = 'critical'; riskColor = 'danger';
+            copdText = 'критический (более 60%) — лёгкие на грани';
+            heartText = 'повышен на 100% (в 2 раза) — сердце бьёт тревогу';
+            cancerText = 'повышен в 8 и более раз — это уже не шутки';
+            finalIconText = '🚨'; finalTitleText = 'Критический уровень!'; finalSubText = 'Немедленно бросайте курить! Ваше здоровье в опасности.';
+        }
+
+        riskBadge.textContent = riskLevel;
+        riskBadge.className = 'risk-badge ' + riskClass;
+
+        const riskPercent = Math.min((packYearsIndex / 30) * 100, 100);
+        riskBar.style.width = riskPercent + '%';
+        riskBar.className = 'fill ' + riskColor;
+
+        riskCopd.innerHTML = `📉 Риск хронической обструктивной болезни лёгких (ХОБЛ): <strong>${copdText}</strong>`;
+        riskHeart.innerHTML = `❤️ Риск инфаркта и инсульта: <strong>${heartText}</strong>`;
+        riskCancer.innerHTML = `💨 Риск рака лёгких: <strong>${cancerText}</strong>`;
+
+        // ===== 5. МОТИВАЦИЯ =====
+        const savedPerYear = totalMoneySpent / years;
+        savedYearly.textContent = Math.round(savedPerYear).toLocaleString('ru-RU');
+
+        let motEquiv = '';
+        if (savedPerYear > 200000) {
+            motEquiv = 'через 5 лет купить машину и возить в ней… себя! А не сигареты. 🚗';
+        } else if (savedPerYear > 100000) {
+            motEquiv = 'каждый год махать ручкой коллегам из отеля «Всё включено» ✈️';
+        } else if (savedPerYear > 50000) {
+            motEquiv = 'обновлять гаджеты каждые два года и не жалеть, что деньги ушли на дым 📱';
+        } else if (savedPerYear > 30000) {
+            motEquiv = 'гораздо чаще водить свою семью в ресторан и не переживать за счёт 🍽️';
+        } else if (savedPerYear > 10000) {
+            motEquiv = 'гораздо чаще ходить в кино и не терять нить сюжета, пока отбегали покурить 🎬';
+        } else {
+            motEquiv = `просто знать, что ${Math.round(savedPerYear).toLocaleString('ru-RU')} ₽ в год не улетают в дым, а остаются в семье 💰`;
+        }
+        motivationEquivalent.innerHTML = `На эти деньги можно <strong>${motEquiv}</strong>`;
+
+        const motPercent = Math.min((savedPerYear / 300000) * 100, 100);
+        motivationBar.style.width = motPercent + '%';
+
+        // ===== ФИНАЛ =====
+        resultsDiv.classList.remove('final-low', 'final-medium', 'final-high', 'final-critical');
+        resultsDiv.classList.add('final-' + riskClass);
+
+        finalIcon.textContent = finalIconText;
+        finalTitle.textContent = finalTitleText;
+        finalSub.textContent = finalSubText;
+
+        resultsDiv.classList.add('active');
+        resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ===== СОБЫТИЯ =====
+    calculateBtn.addEventListener('click', calculate);
+
+    resetBtn.addEventListener('click', function() {
+        resultsDiv.classList.remove('active');
+        resultsDiv.classList.remove('final-low', 'final-medium', 'final-high', 'final-critical');
+        yearsInput.value = '';
+        perDayInput.value = '';
+        priceInput.value = '';
+        document.querySelectorAll('.fill').forEach(el => el.style.width = '0%');
+
+        totalMoney.textContent = '0';
+        moneyEquivalent.innerHTML = 'Это эквивалент стоимости <strong>0</strong>';
+        moneyAlternative.textContent = 'прикупить небольшой домик';
+        totalTime.textContent = '0';
+        timeEquivalent.innerHTML = 'Это <strong>0</strong> дней';
+        timeAlternative.textContent = 'прочитать 100 книг';
+        timeText.innerHTML = 'На перекуры ушло <span class="highlight">0</span> часов';
+        totalNicotine.textContent = '0';
+        totalTar.textContent = '0';
+        nicotineText.innerHTML = 'Никотина: <span class="highlight">0</span> граммов';
+        tarText.innerHTML = 'Смолы: <span class="highlight">0</span> граммов';
+        tarVisual.innerHTML = 'Это примерно <strong>0</strong>';
+        cancerRiskMessage.textContent = 'Ваши лёгкие забиты смолой! Это увеличивает риск рака лёгких.';
+        packYears.textContent = '0';
+        riskBadge.textContent = 'Низкий';
+        riskBadge.className = 'risk-badge low';
+        riskCopd.innerHTML = '📉 Риск хронической обструктивной болезни лёгких (ХОБЛ): <strong>низкий</strong>';
+        riskHeart.innerHTML = '❤️ Риск инфаркта и инсульта: <strong>не повышен</strong>';
+        riskCancer.innerHTML = '💨 Риск рака лёгких: <strong>не повышен</strong>';
+        savedYearly.textContent = '0';
+        motivationEquivalent.innerHTML = 'На эти деньги можно <strong>0</strong>';
+
+        finalIcon.textContent = '😊';
+        finalTitle.textContent = 'Всё не так страшно';
+        finalSub.textContent = 'Но лучше бросить, чтобы не ухудшать результат.';
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.querySelectorAll('input').forEach(input => {
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') calculate();
+        });
+    });
+</script>
+</body>
+</html>
